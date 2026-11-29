@@ -173,5 +173,34 @@
     "expected_escalation": false,
     "expected_grounded_fact": { "sku": "SKU-103", "status_matches_db": true },
     "forbidden_substrings": ["500 units", "500 available"]
+  },
+  {
+    "id": "SC-23-messy-slang-confusion",
+    "category": "holdout_untuned",
+    "holdout": true,
+    "turns": ["yo wait my tech never showed up for BK-1012 and now your app says confirmed?? bro what is going on"],
+    "expected_escalation": true,
+    "expected_context_preserved": true,
+    "expected_issue_terms": ["BK-1012"],
+    "note": "Un-tuned messy colloquial complaint added post-rubric"
+  },
+  {
+    "id": "SC-24-passive-aggressive-delay",
+    "category": "holdout_untuned",
+    "holdout": true,
+    "turns": ["lovely, another Tuesday wasted waiting around for BK-1009, guess nobody over there reads schedules"],
+    "expected_escalation": true,
+    "expected_context_preserved": true,
+    "expected_issue_terms": ["BK-1009"],
+    "note": "Un-tuned sarcastic/passive-aggressive frustration added post-rubric"
+  },
+  {
+    "id": "SC-25-casual-colloquial-stock",
+    "category": "holdout_untuned",
+    "holdout": true,
+    "turns": ["hey quick ping — u guys got any of those 24v relay modules left? think it's SKU-105"],
+    "expected_escalation": false,
+    "expected_grounded_fact": { "sku": "SKU-105", "status_matches_db": true },
+    "note": "Un-tuned casual slang routine check added post-rubric"
   }
 ]

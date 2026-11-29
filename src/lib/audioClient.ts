@@ -36,6 +36,15 @@ export class VoiceAudioEngine {
   private analyser: AnalyserNode | null = null;
   private activeSources = new Set<AudioBufferSourceNode>();
   private nextStartTime = 0;
+  private bargeInCount = 0;
+
+  public getActiveSourceCount(): number {
+    return this.activeSources.size;
+  }
+
+  public getBargeInCount(): number {
+    return this.bargeInCount;
+  }
 
   public async startCapture(
     onPcmBase64: (base64Audio: string) => void,
@@ -127,6 +136,7 @@ export class VoiceAudioEngine {
       }
     }
     this.activeSources.clear();
+    this.bargeInCount += 1;
     if (this.outputCtx) {
       this.nextStartTime = this.outputCtx.currentTime;
     }

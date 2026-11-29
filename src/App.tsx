@@ -159,11 +159,19 @@ export default function App() {
 
         if (msg.type === "audio" && msg.audio) {
           engine.enqueueOutputChunk(msg.audio);
+          (window as unknown as Record<string, unknown>).__shiftdeskAudioDebug = {
+            activeSources: engine.getActiveSourceCount(),
+            bargeInCount: engine.getBargeInCount(),
+          };
           return;
         }
 
         if (msg.type === "interrupted") {
           engine.clearOutputQueue();
+          (window as unknown as Record<string, unknown>).__shiftdeskAudioDebug = {
+            activeSources: engine.getActiveSourceCount(),
+            bargeInCount: engine.getBargeInCount(),
+          };
           setInterimAgent("");
           return;
         }

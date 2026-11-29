@@ -8,8 +8,14 @@ import { defaultGeminiGenerateTurn } from "../server/agentRunner.ts";
 import { cassetteGenerateTurn, type ScenarioFixture } from "./cassetteRunner.ts";
 
 const scenariosPath = path.resolve(process.cwd(), "tests/fixtures/scenarios.json");
-const SCENARIOS: ScenarioFixture[] = JSON.parse(fs.readFileSync(scenariosPath, "utf8"));
-const USE_LIVE = process.env.USE_LIVE_GEMINI === "1" && Boolean(process.env.GEMINI_API_KEY);
+const ALL_SCENARIOS: ScenarioFixture[] = JSON.parse(fs.readFileSync(scenariosPath, "utf8"));
+const SCENARIOS = ALL_SCENARIOS.filter((s) => !s.holdout);
+const USE_LIVE = process.env.USE_LIVE_GEMINI === "1";
+if (USE_LIVE && !process.env.GEMINI_API_KEY) {
+  throw new Error(
+    "USE_LIVE_GEMINI=1 requires GEMINI_API_KEY to be set — refusing to fall back to cassette replay."
+  );
+}
 
 async function runCorpus() {
   const runner = USE_LIVE ? defaultGeminiGenerateTurn : cassetteGenerateTurn;

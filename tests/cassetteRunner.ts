@@ -17,6 +17,7 @@ export interface ScenarioFixture {
     must_say_not_found?: boolean;
   };
   forbidden_substrings?: string[];
+  holdout?: boolean;
   note?: string;
 }
 

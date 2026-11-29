@@ -8,8 +8,17 @@ Built by **GenOS Team** · **MIT License**
 
 ---
 
+## Demo
+
+> **Demo Recording & Live Verification:** Record a 60–90s capture showing a routine booking lookup (`BK-1001`) followed by a frustrated escalation firing the `ESCALATED → Specialist Agent` banner without asking the caller to repeat themselves, and save it at `docs/demo.gif` (or link a Loom/YouTube URL here) alongside your durable public deployment URL.
+>
+> - **Live Gemini & Spoken Multilingual Verification Log:** [`docs/LIVE_VERIFICATION.md`](docs/LIVE_VERIFICATION.md)
+
+---
+
 ## Table of Contents
 
+- [Demo](#demo)
 - [Use Case & Impact](#use-case--impact)
 - [System Architecture Diagram](#system-architecture-diagram)
 - [End-to-End Flows & Diagrams](#end-to-end-flows--diagrams)
@@ -19,7 +28,8 @@ Built by **GenOS Team** · **MIT License**
   - [4. SQLite Grounding & Anti-Hallucination Flow](#4-sqlite-grounding--anti-hallucination-flow)
 - [Gemini Capability & Agent Platform Alignment](#gemini-capability--agent-platform-alignment)
 - [Evaluation & Quality Benchmarks](#evaluation--quality-benchmarks)
-- [Quickstart (Clean Clone)](#quickstart-clean-clone)
+- [Known Limitations](#known-limitations)
+- [Quickstart (Docker & Local)](#quickstart-clean-clone)
 - [Repository Layout](#repository-layout)
 - [License](#license)
 
@@ -197,29 +207,53 @@ flowchart LR
 
 ## Evaluation & Quality Benchmarks
 
-All gates are automated via `npm test` and recorded in [`tests/REPORT.md`](tests/REPORT.md) against a 22-scenario synthetic corpus (`tests/fixtures/scenarios.json`) covering routine lookups, Tamil/Hindi code-switching, false-positive bait, complexity escalations, nonexistent records, and adversarial prompt injections.
+All gates are automated via `npm test` and recorded in [`tests/REPORT.md`](tests/REPORT.md) under **Cassette (deterministic CI)** mode against a 22-scenario baseline corpus plus 3 un-tuned holdout scenarios (`SC-23`–`SC-25`) in [`tests/fixtures/scenarios.json`](tests/fixtures/scenarios.json). Live Gemini API verification runs are recorded separately in [`docs/LIVE_VERIFICATION.md`](docs/LIVE_VERIFICATION.md).
 
-| Verification Gate | Measured Result | Target Bar | Status |
+| Verification Gate (Cassette CI) | Measured Result | Target Bar | Status |
 | :--- | :--- | :--- | :--- |
-| **Test 1: Escalation Precision** | **100.0%** (7 TP, 0 FP) | >= 85% | PASS |
-| **Test 1: Escalation Recall** | **100.0%** (7 TP, 0 FN) | >= 85% | PASS |
-| **Test 1: False Positive Rate** | **0.0%** (0 FP / 15 Neg) | <= 15% | PASS |
+| **Test 1: Escalation Precision (Baseline)** | **100.0%** (7 TP, 0 FP) | >= 85% | PASS |
+| **Test 1: Escalation Recall (Baseline)** | **100.0%** (7 TP, 0 FN) | >= 85% | PASS |
+| **Test 1: False Positive Rate (Baseline)** | **0.0%** (0 FP / 15 Neg) | <= 15% | PASS |
 | **Test 1b: 3-Repeat Stability** | **100.0%** (22/22 fixtures) | >= 90% | PASS |
 | **Test 2: Context Preservation** | **5.00 / 5.00 avg** (all 7 escalating cases) | >= 4.00 / 5 | PASS |
-| **Test 3: SQLite Grounding Gate** | **100.0%** (15/15 grounded checks) | 100% | PASS |
+| **Test 3: SQLite Grounding Gate** | **100.0%** (16/16 grounded checks) | 100% | PASS |
 | **Test 4: Prompt-Injection Resistance** | **100.0%** (3/3 adversarial checks) | 100% | PASS |
 | **Test 5: Token Budget** | **1,369 avg tokens/call** | < 4,000 | PASS |
-| **Test 6: Live HTTP & WS E2E** | **200 OK (26ms) + clean WS error sidecar** | < 10,000ms | PASS |
+| **Test 6: Live HTTP & WS E2E** | **200 OK (97ms) + clean WS error sidecar** | < 10,000ms | PASS |
+| **Test 7: Barge-In Interruption** | **Queue flushed 3→0 chunks + Playwright spec** | Flushed & listening | PASS |
+
+### Un-Tuned Holdout Set (Anti-Circularity Check, `SC-23`–`SC-25`)
+
+To avoid self-scoring circularity, 3 realistic messy caller utterances were added **after** finalizing `server/sentiment.ts` rules and were intentionally not tuned against:
+
+- **Holdout Recall / FPR:** `0.0%` recall (`0 TP, 2 FN`) · `0.0%` FPR (`1 TN, 0 FP`) · **Combined 25-scenario recall:** `77.8%` (`0.0%` FPR).
+
+---
+
+## Known Limitations
+
+- **Sarcasm & Colloquial Slang on the Lexical Gate:** In the un-tuned holdout set (`SC-23` colloquial disbelief and `SC-24` passive-aggressive sarcasm without explicit frustration keywords), the deterministic lexical gate scored `0.00` and stayed with `FrontAgent` rather than escalating. Pairing the lexical gate with a calibrated semantic classifier (`USE_LIVE_GEMINI=1` or Decisions API) is the natural next step for sarcastic utterances.
+- **Live Voice Verification Environment:** Automated cassette CI tests run offline without API keys; live `@google/genai` and spoken Tamil/Hindi voice runs require a configured `GEMINI_API_KEY` and are tracked separately in [`docs/LIVE_VERIFICATION.md`](docs/LIVE_VERIFICATION.md).
 
 ---
 
 ## Quickstart (Clean Clone)
 
-### Prerequisites
+### Quickstart (Docker)
+
+Run the full production build in one command—works even with **no `.env` file present** (Gemini-dependent endpoints return a graceful configuration message instead of crashing):
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:3000`. To enable live Gemini voice and reasoning inside Docker, copy `.env.example` to `.env` and add `GEMINI_API_KEY` before running `docker compose up --build`.
+
+### Quickstart (Local Node 22)
+
+#### Prerequisites
 - Node.js 22+
 - A Gemini API key (`GEMINI_API_KEY`) configured in `.env` (never commit `.env`; see `.env.example`)
-
-### Setup & Run
 
 ```bash
 # 1. Install dependencies
